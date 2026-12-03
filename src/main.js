@@ -12,12 +12,13 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-const EXPIRY_MS = new Date(cfg.EXPIRY).getTime();
+const EXPIRY_MS = cfg.EXPIRY ? new Date(cfg.EXPIRY).getTime() : null;
 let win = null, waitWin = null, expWin = null, psb = null, expired = false;
 let lastHash = null, retryTimer = null, relayoutTimer = null;
 
-// ---------- Expiry (system clock peeche karne se bhi bachav) ----------
+// ---------- Expiry (config me EXPIRY null hai to band) ----------
 function checkExpired() {
+  if (EXPIRY_MS === null) return false;
   const f = path.join(app.getPath('userData'), 'state.json');
   let st = {};
   try { st = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
@@ -43,6 +44,7 @@ function pickDisplay() {
 function placeWindow() {
   if (!win || win.isDestroyed()) return;
   const d = pickDisplay();
+  if (!d) return;
   if (process.platform === 'darwin') {
     win.setSimpleFullScreen(false);
     win.setBounds(d.bounds);
@@ -159,12 +161,12 @@ async function updateTick() {
   } else if (h && !lastHash) lastHash = h;
 }
 
-// ---------- Expired screen ----------
+// ---------- Expired screen (sirf jab config me EXPIRY set ho) ----------
 function showExpired() {
   expired = true;
   if (psb !== null && powerSaveBlocker.isStarted(psb)) powerSaveBlocker.stop(psb);
-  if (win && !win.isDestroyed()) { win.destroy(); win = null; }
   if (waitWin && !waitWin.isDestroyed()) { waitWin.destroy(); waitWin = null; }
+  if (win && !win.isDestroyed()) { win.destroy(); win = null; }
   cache.clear();
   if (expWin && !expWin.isDestroyed()) return;
   expWin = new BrowserWindow({
@@ -201,6 +203,7 @@ app.whenReady().then(() => {
 
   cache.init(session.defaultSession, () => expired);
   psb = powerSaveBlocker.start('prevent-display-sleep'); // laptop sleep / screen off nahi hoga
+
   syncDisplays();
   if (!pickDisplay()) ensureExtended().then(syncDisplays);
   setInterval(() => { if (!expired && !pickDisplay()) ensureExtended().then(syncDisplays); }, 10 * 1000);
@@ -209,7 +212,7 @@ app.whenReady().then(() => {
   screen.on('display-removed', scheduleRelayout);
   screen.on('display-metrics-changed', scheduleRelayout);
 
-  setInterval(() => { if (!expired && checkExpired()) showExpired(); }, 30 * 1000);
+  if (EXPIRY_MS !== null) setInterval(() => { if (!expired && checkExpired()) showExpired(); }, 30 * 1000);
   setInterval(updateTick, cfg.UPDATE_CHECK_MS);
 });
 

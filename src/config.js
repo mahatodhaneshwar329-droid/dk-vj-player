@@ -1,11 +1,10 @@
 // ====== SIRF YAHAN SE SETTINGS BADLO ======
 module.exports = {
   // Jo page extended screen pe chalana hai
-  START_URL: 'https://vj2.dkedits.in/',
+  START_URL: 'https://vj3.dkedits.in/',
 
-  // App is time ke baad expire: tab sirf "Expired + Uninstall" screen dikhegi
-  // (India time, 15 Nov 2026 subah 12:00 AM se)
-  EXPIRY: '2026-11-15T00:00:00+05:30',
+  // Expiry band hai. Dobara chalu karna ho to date likho, jaise '2026-12-31T00:00:00+05:30'
+  EXPIRY: null,
 
   // true = output SIRF extended screen pe. Extended nahi hai to wait screen, lagte hi output turant chalu
   EXTENDED_ONLY: true,
